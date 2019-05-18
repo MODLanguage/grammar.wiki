@@ -8,20 +8,20 @@ The logic for handling the `*superclass` instruction is fairly complex so it is 
 # Some information about a class
 #
 class Klass
-  attr_accessor :id
-  attr_accessor :name
-  attr_accessor :superclass
-  attr_accessor :assign
-  attr_accessor :pairs
-  attr_accessor :all_inherited_pairs
+      attr_accessor :id
+      attr_accessor :name
+      attr_accessor :superclass
+      attr_accessor :assign
+      attr_accessor :pairs
+      attr_accessor :all_inherited_pairs
 
-  def initialize(id, name, superclass, assign, pairs)
-    @id = id
-    @name = name
-    @superclass = superclass
-    @assign = assign # A possibly empty or nil array of arrays
-    @pairs = pairs # A possibly empty or nil array of pairs
-  end
+      def initialize(id, name, superclass, assign, pairs)
+            @id = id
+            @name = name
+            @superclass = superclass
+            @assign = assign # A possibly empty or nil array of arrays
+            @pairs = pairs # A possibly empty or nil array of pairs
+      end
 end
 
 #----------------------------------------------------------------------------------------------------
@@ -29,44 +29,44 @@ end
 # of the target pair
 #----------------------------------------------------------------------------------------------------
 def superclass_inference(the_class, value_type)
-  top_class = nil
+      top_class = nil
 
-  if the_class.assign.empty?
-    #
-    # There is no *assign specified, so the value_type of the_pair will determine the type of the result.
-    #
+      if the_class.assign.empty?
+            #
+            # There is no *assign specified, so the value_type of the_pair will determine the type of the result.
+            #
 
-    if the_class.all_inherited_pairs.empty?
+            if the_class.all_inherited_pairs.empty?
 
-      case value_type
+                  case value_type
 
-      when 'str'
-        top_class = 'str'
-      when 'num'
-        top_class = 'num'
-      when 'bool'
-        top_class = 'bool'
-      when 'null'
-        top_class = 'null'
-      when 'arr'
-        top_class = 'arr'
-      when 'map'
-        top_class = 'map'
+                  when 'str'
+                        top_class = 'str'
+                  when 'num'
+                        top_class = 'num'
+                  when 'bool'
+                        top_class = 'bool'
+                  when 'null'
+                        top_class = 'null'
+                  when 'arr'
+                        top_class = 'arr'
+                  when 'map'
+                        top_class = 'map'
+                  end
+            else
+                  #
+                  # If the class contains pairs then the resulting object has to be a map.
+                  #
+                  top_class = "map"
+            end
+      else
+            #
+            # There is a *assign statement so the result must be a map - use the value_type to decide what to do
+            #
+            top_class = "map"
       end
-    else
-      #
-      # If the class contains pairs then the resulting object has to be a map.
-      #
-      top_class = "map"
-    end
-  else
-    #
-    # There is a *assign statement so the result must be a map - use the value_type to decide what to do
-    #
-    top_class = "map"
-  end
 
-  return top_class
+      return top_class
 end
 
 #----------------------------------------------------------------------------------------------------
@@ -93,10 +93,10 @@ value_type = get_type_of_pair_value(the_pair)
 top_class = find_top_superclass(the_class)
 
 if top_class.nil?
-  #
-  # No superclass is defined in the class hierarchy, so we'll have to use 'superclass inference'
-  #
-  top_class = superclass_inference(the_class, value_type)
+      #
+      # No superclass is defined in the class hierarchy, so we'll have to use 'superclass inference'
+      #
+      top_class = superclass_inference(the_class, value_type)
 end
 
 #
@@ -105,62 +105,92 @@ end
 #
 
 if value_type.is_a_primitive_type
-  #
-  # This is the strategy for converting a primitive type to the target type
-  #
+      #
+      # This is the strategy for converting a primitive type to the target type
+      #
 
-  case top_class
-  when 'str'
-    convert_the_primitive_to_string_or_raise_error
+      case top_class
+      when 'str'
+            case value_type
+            when 'num'
+                  quote_the_value
+            
+            when 'bool'
+                  result is "true" or "false"
+            else
+                  error - can we get here?
+            end
 
-  when 'num'
-    convert_the_primitive_to_num_or_raise_error
+      when 'num'
+            case value_type
+            when 'str'
+                  convert string value to num if possible otherwise raise an error.
+            
+            when 'bool'
+                  result is 1 if bool is true, otherwise 0
 
-  when 'bool'
-    convert_the_primitive_to_bool_or_raise_error
+            else
+                  error - can we get here?
+            end
 
-  when 'null'
-    convert_the_primitive_to_null_or_raise_error
+      when 'bool'
+            case value_type
+            when 'str'
+                  result is false unless string is one of:
+                              "true" or "t", case insensitive
+                              "yes" or "y", case insensitive
+                              "1", "01"
 
-  when 'arr'
-    convert_the_primitive_to_a_single_element_array
+            when 'num'
+                  result is true if num is 1, otherwise false
 
-  when 'map'
-    convert_the_primitive_to_map_using_key('value')
+            else
+                  error - can we get here?
+            end
 
-  end
+      when 'null'
+            # We can only get here if superclass is not specified and the pair value is null
+            result is null
+
+      when 'arr'
+            convert to "myClassIdOrName":[ primitive_value]
+
+      when 'map'
+            convert_to "myClassIdOrName":{ "value": primitive_value}
+
+      end
 else
-  #
-  # This is the strategy for converting a non-primitive type to the target type.
-  #
-  # Arrays and maps can consist of complex content so there is no simple way to
-  # convert them to a different type - we could take action for specific cases
-  # but I think its better to treat consistently as errors.
-  #
+      #
+      # This is the strategy for converting a non-primitive type to the target type.
+      #
+      # Arrays and maps can consist of complex content so there is no simple way to
+      # convert them to a different type - we could take action for specific cases
+      # but I think its better to treat consistently as errors.
+      #
 
-  case value_type
-  when 'arr'
+      case value_type
+      when 'arr'
 
-    case top_class
-    when 'arr'
-      # Good, its the right type!
+            case top_class
+            when 'arr'
+                  # Good, its the right type!
 
-    else
-      cannot_convert_arr_to_different_type_so_raise_error
+            else
+                  cannot_convert_arr_to_different_type_so_raise_error
 
-    end
+            end
 
-  when 'map'
+      when 'map'
 
-    case top_class
-    when 'map'
-      # Good, its the right type!
+            case top_class
+            when 'map'
+                  # Good, its the right type!
 
-    else
-      cannot_convert_map_to_different_type_so_raise_error
+            else
+                  cannot_convert_map_to_different_type_so_raise_error
 
-    end
+            end
 
-  end
+      end
 end
 ```
