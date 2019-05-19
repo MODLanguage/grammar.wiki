@@ -136,14 +136,16 @@ if value_type.is_a_primitive_type
       when 'bool'
             case value_type
             when 'str'
-                  result is false unless string is one of:
-                              "true" or "t", case insensitive
-                              "yes" or "y", case insensitive
-                              "1", "01"
-
+                  result is false if string is one of:
+                              "false", "FALSE" or "00"
+                  result is true if string is one of:
+                             "true", "TRUE" or "01"
+                  any other string:
+                            raise error
             when 'num'
-                  result is true if num is 1, otherwise false
-
+                  result is false if num is 0
+                  result is true if num is 1
+                  otherwise raise error
             else
                   error - can we get here?
             end
