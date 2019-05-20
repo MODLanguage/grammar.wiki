@@ -118,7 +118,7 @@ if value_type.is_a_primitive_type
             when 'bool'
                   result is "true" or "false"
             else
-                  error - can we get here?
+                  error - if the value is null
             end
 
       when 'num'
@@ -130,7 +130,7 @@ if value_type.is_a_primitive_type
                   result is 1 if bool is true, otherwise 0
 
             else
-                  error - can we get here?
+                  error - if the value is null
             end
 
       when 'bool'
