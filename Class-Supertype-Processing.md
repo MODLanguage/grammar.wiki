@@ -134,21 +134,7 @@ if value_type.is_a_primitive_type
             end
 
       when 'bool'
-            case value_type
-            when 'str'
-                  result is false if string is one of:
-                              "false", "FALSE" or "00"
-                  result is true if string is one of:
-                             "true", "TRUE" or "01"
-                  any other string:
-                            raise error
-            when 'num'
-                  result is false if num is 0
-                  result is true if num is 1
-                  otherwise raise error
-            else
-                  error - can we get here?
-            end
+            # We can only infer this from the value, we can't specify bool, so no conversion in this case.
 
       when 'null'
             # We can only get here if superclass is not specified and the pair value is null
